@@ -1,18 +1,21 @@
 "use client"
 
 import { useEffect, useState } from "react";
-import { getLatest, getHistory, WeatherReading, HistoryResponse } from "@/lib/api";
+import { getLatest, getHistory, getLatestPredictions, WeatherReading, HistoryResponse, PredictionResponse } from "@/lib/api";
 import { CurrentConditions } from "@/components/weather/current-conditions";
 import { DailySummary } from "@/components/weather/daily-summary";
 import { HistoryCharts } from "@/components/weather/history-charts";
+import { PredictionsChart } from "@/components/weather/predictions-chart";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Cloud } from "lucide-react";
 
 export default function Dashboard() {
   const [currentData, setCurrentData] = useState<WeatherReading | null>(null);
   const [historyData, setHistoryData] = useState<WeatherReading[]>([]);
+  const [predictionsData, setPredictionsData] = useState<PredictionResponse | null>(null);
   const [isLoadingCurrent, setIsLoadingCurrent] = useState(true);
   const [isLoadingHistory, setIsLoadingHistory] = useState(true);
+  const [isLoadingPredictions, setIsLoadingPredictions] = useState(true);
   const [hours, setHours] = useState(24);
   const [error, setError] = useState<string | null>(null);
 
@@ -63,6 +66,26 @@ export default function Dashboard() {
     fetchHistory();
   }, [hours]);
 
+  // Fetch predictions
+  useEffect(() => {
+    async function fetchPredictions() {
+      try {
+        setIsLoadingPredictions(true);
+        const data = await getLatestPredictions();
+        setPredictionsData(data);
+      } catch (err) {
+        console.error("Error fetching predictions:", err);
+      } finally {
+        setIsLoadingPredictions(false);
+      }
+    }
+
+    fetchPredictions();
+    // Refresh predictions every 5 minutes (they don't change frequently)
+    const interval = setInterval(fetchPredictions, 300000);
+    return () => clearInterval(interval);
+  }, []);
+
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
@@ -96,6 +119,11 @@ export default function Dashboard() {
         {/* Daily Summary - Full Width */}
         <div className="mb-6">
           <DailySummary data={currentData} isLoading={isLoadingCurrent} />
+        </div>
+
+        {/* Predictions Chart - Full Width */}
+        <div className="mb-6">
+          <PredictionsChart data={predictionsData} isLoading={isLoadingPredictions} />
         </div>
 
         <div className="grid gap-6 lg:grid-cols-3">

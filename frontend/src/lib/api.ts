@@ -66,6 +66,22 @@ export interface HistoryResponse {
   readings: WeatherReading[];
 }
 
+export interface PredictionPoint {
+  hour_offset: number;
+  predicted_timestamp: string;
+  predicted_temp_f: number;
+  predicted_temp_c: number;
+}
+
+export interface PredictionResponse {
+  prediction_timestamp: string | null;
+  model_version?: string;
+  prediction_horizon_hours?: number;
+  predictions: PredictionPoint[];
+  backfilled?: boolean;
+  error?: string;
+}
+
 /**
  * Fetch the latest weather reading
  */
@@ -126,6 +142,43 @@ export async function getHistory(hours: number = 24): Promise<HistoryResponse> {
       hours: hours,
       count: 0,
       readings: []
+    };
+  }
+  
+  return data;
+}
+
+/**
+ * Fetch the latest 24-hour temperature predictions
+ */
+export async function getLatestPredictions(): Promise<PredictionResponse> {
+  const response = await fetch(`${API_URL}/predictions/latest`, {
+    cache: 'no-store',
+  });
+  
+  if (!response.ok) {
+    throw new Error(`Failed to fetch predictions: ${response.statusText}`);
+  }
+  
+  const data = await response.json();
+  
+  // Check if the response contains an error
+  if ('error' in data) {
+    console.warn('Backend returned error:', data.error);
+    // Return empty predictions rather than throwing
+    return {
+      prediction_timestamp: null,
+      predictions: [],
+      error: data.error
+    };
+  }
+  
+  // Ensure predictions array exists
+  if (!Array.isArray(data.predictions)) {
+    console.error('Invalid predictions data structure:', data);
+    return {
+      prediction_timestamp: null,
+      predictions: []
     };
   }
   

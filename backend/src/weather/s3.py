@@ -213,3 +213,139 @@ def get_readings_last_n_hours(hours: int = 24) -> list[dict]:
     print(f"Found {len(readings)} readings in last {hours}h", flush=True)
     
     return readings
+
+
+def get_latest_prediction_from_s3() -> dict | None:
+    """
+    Retrieve the most recent prediction file from S3 gold layer.
+    Checks the last 7 days for predictions.
+    
+    Returns:
+        The most recent prediction dictionary, or None if no predictions found.
+    """
+    now = datetime.now(timezone.utc)
+    
+    # Check the last 7 days for predictions
+    dates_to_check = []
+    for i in range(7):
+        date = now - timedelta(days=i)
+        dates_to_check.append(date.strftime("%Y-%m-%d"))
+    
+    latest_prediction = None
+    latest_time = None
+    
+    print(f"Fetching latest prediction from gold layer. Checking dates: {dates_to_check}", flush=True)
+    
+    for date in dates_to_check:
+        prefix = f"{settings.s3_gold_prefix}/{date}/"
+        
+        try:
+            # List all objects with this date prefix
+            response = _s3.list_objects_v2(
+                Bucket=settings.s3_bucket,
+                Prefix=prefix
+            )
+            
+            if 'Contents' not in response:
+                continue
+            
+            # Sort by LastModified to get most recent first
+            objects = sorted(response['Contents'], key=lambda x: x['LastModified'], reverse=True)
+            
+            # Check the most recent predictions from this date
+            for obj in objects[:10]:  # Check top 10 to be safe
+                try:
+                    key = obj['Key']
+                    obj_response = _s3.get_object(Bucket=settings.s3_bucket, Key=key)
+                    data = json.loads(obj_response['Body'].read().decode('utf-8'))
+                    
+                    # Parse prediction timestamp
+                    prediction_time = datetime.fromisoformat(
+                        data['prediction_timestamp'].replace('Z', '+00:00')
+                    )
+                    
+                    if latest_time is None or prediction_time > latest_time:
+                        latest_time = prediction_time
+                        latest_prediction = data
+                        
+                except Exception as e:
+                    print(f"Error reading prediction object {key}: {e}")
+                    continue
+                    
+        except Exception as e:
+            print(f"Error listing prediction objects for date {date}: {e}")
+            continue
+    
+    if latest_prediction:
+        print(f"Found latest prediction: {latest_prediction['prediction_timestamp']}", flush=True)
+    else:
+        print("No predictions found in gold layer", flush=True)
+    
+    return latest_prediction
+
+
+def get_predictions_by_date_range(start_date: datetime, end_date: datetime) -> list[dict]:
+    """
+    Retrieve predictions within a date range from S3 gold layer.
+    
+    Args:
+        start_date: Start date (inclusive)
+        end_date: End date (inclusive)
+    
+    Returns:
+        A list of prediction dictionaries sorted by timestamp (oldest first).
+    """
+    dates_to_check = []
+    current = start_date
+    while current <= end_date:
+        date_str = current.strftime("%Y-%m-%d")
+        if date_str not in dates_to_check:
+            dates_to_check.append(date_str)
+        current += timedelta(days=1)
+    
+    predictions = []
+    
+    print(f"Fetching predictions from gold layer. Checking dates: {dates_to_check}", flush=True)
+    
+    for date in dates_to_check:
+        prefix = f"{settings.s3_gold_prefix}/{date}/"
+        
+        try:
+            # List all objects with this date prefix
+            paginator = _s3.get_paginator('list_objects_v2')
+            pages = paginator.paginate(Bucket=settings.s3_bucket, Prefix=prefix)
+            
+            for page in pages:
+                if 'Contents' not in page:
+                    continue
+                    
+                for obj in page['Contents']:
+                    key = obj['Key']
+                    
+                    try:
+                        # Fetch the object
+                        response = _s3.get_object(Bucket=settings.s3_bucket, Key=key)
+                        data = json.loads(response['Body'].read().decode('utf-8'))
+                        
+                        # Parse timestamp and filter by date range
+                        prediction_time = datetime.fromisoformat(
+                            data['prediction_timestamp'].replace('Z', '+00:00')
+                        )
+                        
+                        if start_date <= prediction_time <= end_date:
+                            predictions.append(data)
+                            
+                    except Exception as e:
+                        print(f"Error reading prediction object {key}: {e}")
+                        continue
+                        
+        except Exception as e:
+            print(f"Error listing prediction objects for date {date}: {e}")
+            continue
+    
+    # Sort by timestamp (oldest first)
+    predictions.sort(key=lambda x: x['prediction_timestamp'])
+    
+    print(f"Found {len(predictions)} predictions in date range", flush=True)
+    
+    return predictions

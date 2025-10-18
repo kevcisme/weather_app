@@ -73,7 +73,7 @@ This architecture provides:
 - 🌡️ Dew point display with comfort indicators
 - 📊 Pressure trend visualization with weather forecasting
 - 📋 Daily summary statistics
-- 🔮 ML predictions visualization (upcoming feature)
+- 🔮 24-hour temperature forecast chart with ML predictions
 
 ### Machine Learning (LSTM + ONNX)
 - 🧠 2-layer LSTM neural network for temperature forecasting
@@ -117,8 +117,9 @@ uv run uvicorn weather.api:app --reload --host 0.0.0.0 --port 8000
 The API will be available at `http://localhost:8000`
 
 **API Endpoints:**
-- `GET /latest` - Current weather reading
+- `GET /latest` - Current weather reading with daily stats
 - `GET /history?hours=24` - Historical readings (1-168 hours)
+- `GET /predictions/latest` - Latest 24-hour temperature forecast
 
 ### 2. Frontend Setup
 
@@ -712,6 +713,17 @@ allow_origins=["http://localhost:3000", "https://your-domain.vercel.app"]
 - Ensure historical data exists in S3
 - Check browser console for API errors
 - Try a shorter time range first (e.g., 1 hour)
+
+## Documentation
+
+For detailed guides and documentation, see the `docs/` directory:
+
+- **[PREDICTIONS_CHART.md](docs/PREDICTIONS_CHART.md)** - Temperature predictions visualization
+- **[BACKFILL_GUIDE.md](docs/BACKFILL_GUIDE.md)** - Regenerating silver layer data
+- **[DEPLOYMENT.md](docs/DEPLOYMENT.md)** - Production deployment guide
+- **[DEVELOPMENT.md](docs/DEVELOPMENT.md)** - Development workflow
+- **[RASPBERRY_PI_SETUP.md](docs/RASPBERRY_PI_SETUP.md)** - Initial Pi setup
+- **[models/PREDICTIONS_README.md](models/PREDICTIONS_README.md)** - ML system documentation
 
 ## Tech Stack
 

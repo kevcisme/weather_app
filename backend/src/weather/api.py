@@ -2,8 +2,15 @@ from fastapi import FastAPI, Query
 from fastapi.middleware.cors import CORSMiddleware
 from .collector import read_measurement, create_silver_reading
 from .settings import settings
-from .s3 import get_readings_last_n_hours, get_latest_reading_from_s3, put_json_reading, put_silver_reading
+from .s3 import (
+    get_readings_last_n_hours,
+    get_latest_reading_from_s3,
+    put_json_reading,
+    put_silver_reading,
+    get_latest_prediction_from_s3,
+)
 import asyncio
+from datetime import datetime, timezone
 
 app = FastAPI()
 
@@ -125,4 +132,30 @@ def get_history(
             "hours": hours,
             "count": 0,
             "readings": []
+        }
+
+@app.get("/predictions/latest")
+def get_latest_predictions():
+    """
+    Retrieve the most recent 24-hour temperature prediction from S3 gold layer.
+    
+    Returns:
+        The latest prediction with 24 hourly forecasts, or an error message if none found.
+    """
+    try:
+        prediction = get_latest_prediction_from_s3()
+        if prediction is None:
+            return {
+                "error": "No predictions found in gold layer. Predictions are being backfilled.",
+                "prediction_timestamp": None,
+                "predictions": []
+            }
+        
+        return prediction
+    except Exception as e:
+        print(f"Error retrieving latest prediction: {e}", flush=True)
+        return {
+            "error": str(e),
+            "prediction_timestamp": None,
+            "predictions": []
         }
