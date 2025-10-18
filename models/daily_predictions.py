@@ -29,10 +29,10 @@ import boto3
 import joblib
 import onnxruntime as ort
 
-# Add parent directory to path for imports
-sys.path.insert(0, str(Path(__file__).parent.parent))
+# Add current directory to path for imports
+sys.path.insert(0, str(Path(__file__).parent))
 
-from models.weather_data_reader import WeatherDataReader
+from weather_data_reader import WeatherDataReader
 
 # Setup logging
 logging.basicConfig(
