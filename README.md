@@ -311,123 +311,103 @@ The temperature forecasting system uses a **2-layer LSTM** (Long Short-Term Memo
 
 **Model Architecture:**
 - **Input layer**: Univariate time series (temperature only)
-- **LSTM layers**: 2 stacked layers with hidden dimensions \([64, 32]\)
+- **LSTM layers**: 2 stacked layers with hidden dimensions $[64, 32]$
 - **Output layer**: Fully connected layer mapping to single temperature prediction
 - **Dropout**: 0.2 between LSTM layers for regularization
 
 #### LSTM Cell Equations
 
-For each LSTM layer \(l\) at time step \(t\), the cell computes:
+For each LSTM layer $l$ at time step $t$, the cell computes:
 
 **Input Gate:**
-\[
-i_t^{(l)} = \sigma(W_i^{(l)} x_t^{(l)} + U_i^{(l)} h_{t-1}^{(l)} + b_i^{(l)})
-\]
+
+$$i_t^{(l)} = \sigma(W_i^{(l)} x_t^{(l)} + U_i^{(l)} h_{t-1}^{(l)} + b_i^{(l)})$$
 
 **Forget Gate:**
-\[
-f_t^{(l)} = \sigma(W_f^{(l)} x_t^{(l)} + U_f^{(l)} h_{t-1}^{(l)} + b_f^{(l)})
-\]
+
+$$f_t^{(l)} = \sigma(W_f^{(l)} x_t^{(l)} + U_f^{(l)} h_{t-1}^{(l)} + b_f^{(l)})$$
 
 **Cell Gate (Candidate Values):**
-\[
-\tilde{C}_t^{(l)} = \tanh(W_c^{(l)} x_t^{(l)} + U_c^{(l)} h_{t-1}^{(l)} + b_c^{(l)})
-\]
+
+$$\tilde{C}_t^{(l)} = \tanh(W_c^{(l)} x_t^{(l)} + U_c^{(l)} h_{t-1}^{(l)} + b_c^{(l)})$$
 
 **Cell State Update:**
-\[
-C_t^{(l)} = f_t^{(l)} \odot C_{t-1}^{(l)} + i_t^{(l)} \odot \tilde{C}_t^{(l)}
-\]
+
+$$C_t^{(l)} = f_t^{(l)} \odot C_{t-1}^{(l)} + i_t^{(l)} \odot \tilde{C}_t^{(l)}$$
 
 **Output Gate:**
-\[
-o_t^{(l)} = \sigma(W_o^{(l)} x_t^{(l)} + U_o^{(l)} h_{t-1}^{(l)} + b_o^{(l)})
-\]
+
+$$o_t^{(l)} = \sigma(W_o^{(l)} x_t^{(l)} + U_o^{(l)} h_{t-1}^{(l)} + b_o^{(l)})$$
 
 **Hidden State:**
-\[
-h_t^{(l)} = o_t^{(l)} \odot \tanh(C_t^{(l)})
-\]
+
+$$h_t^{(l)} = o_t^{(l)} \odot \tanh(C_t^{(l)})$$
 
 Where:
-- \(\sigma\) is the sigmoid activation function: \(\sigma(x) = \frac{1}{1 + e^{-x}}\)
-- \(\tanh\) is the hyperbolic tangent activation: \(\tanh(x) = \frac{e^x - e^{-x}}{e^x + e^{-x}}\)
-- \(\odot\) represents element-wise multiplication (Hadamard product)
-- \(W, U, b\) are learnable weight matrices and bias vectors
-- \(x_t^{(l)}\) is the input at time \(t\) to layer \(l\)
-- \(h_t^{(l)}\), \(C_t^{(l)}\) are the hidden state and cell state
+- $\sigma$ is the sigmoid activation function: $\sigma(x) = \frac{1}{1 + e^{-x}}$
+- $\tanh$ is the hyperbolic tangent activation: $\tanh(x) = \frac{e^x - e^{-x}}{e^x + e^{-x}}$
+- $\odot$ represents element-wise multiplication (Hadamard product)
+- $W, U, b$ are learnable weight matrices and bias vectors
+- $x_t^{(l)}$ is the input at time $t$ to layer $l$
+- $h_t^{(l)}$, $C_t^{(l)}$ are the hidden state and cell state
 
 #### Full Model Forward Pass
 
-Given an input sequence of temperatures \(\mathbf{X} = [x_1, x_2, ..., x_T]\) where \(T = 24\) (24 hours):
+Given an input sequence of temperatures $\mathbf{X} = [x_1, x_2, ..., x_T]$ where $T = 24$ (24 hours):
 
 1. **Normalization**: Apply StandardScaler transformation
-   \[
-   x'_t = \frac{x_t - \mu}{\sigma}
-   \]
-   where \(\mu\) and \(\sigma\) are learned from training data
+   
+   $$x'_t = \frac{x_t - \mu}{\sigma}$$
+   
+   where $\mu$ and $\sigma$ are learned from training data
 
 2. **Layer 1 (LSTM 64 units)**: Process sequence through first LSTM layer
-   \[
-   h_t^{(1)} = \text{LSTM}_1(x'_t, h_{t-1}^{(1)}, C_{t-1}^{(1)})
-   \]
+   
+   $$h_t^{(1)} = \text{LSTM}_1(x'_t, h_{t-1}^{(1)}, C_{t-1}^{(1)})$$
 
-3. **Dropout**: Apply dropout with probability \(p = 0.2\)
-   \[
-   \tilde{h}_t^{(1)} = \text{Dropout}(h_t^{(1)}, p=0.2)
-   \]
+3. **Dropout**: Apply dropout with probability $p = 0.2$
+   
+   $$\tilde{h}_t^{(1)} = \text{Dropout}(h_t^{(1)}, p=0.2)$$
 
 4. **Layer 2 (LSTM 32 units)**: Process through second LSTM layer
-   \[
-   h_t^{(2)} = \text{LSTM}_2(\tilde{h}_t^{(1)}, h_{t-1}^{(2)}, C_{t-1}^{(2)})
-   \]
+   
+   $$h_t^{(2)} = \text{LSTM}_2(\tilde{h}_t^{(1)}, h_{t-1}^{(2)}, C_{t-1}^{(2)})$$
 
 5. **Sequence Output**: Take final hidden state
-   \[
-   h_T^{(2)} \in \mathbb{R}^{32}
-   \]
+   
+   $$h_T^{(2)} \in \mathbb{R}^{32}$$
 
 6. **Final Dropout**: Apply dropout before output layer
-   \[
-   \tilde{h}_T^{(2)} = \text{Dropout}(h_T^{(2)}, p=0.2)
-   \]
+   
+   $$\tilde{h}_T^{(2)} = \text{Dropout}(h_T^{(2)}, p=0.2)$$
 
 7. **Output Layer**: Linear transformation to prediction
-   \[
-   y' = W_{out} \tilde{h}_T^{(2)} + b_{out}, \quad W_{out} \in \mathbb{R}^{1 \times 32}
-   \]
+   
+   $$y' = W_{out} \tilde{h}_T^{(2)} + b_{out}, \quad W_{out} \in \mathbb{R}^{1 \times 32}$$
 
 8. **Denormalization**: Inverse scale to get temperature
-   \[
-   y = y' \cdot \sigma + \mu
-   \]
+   
+   $$y = y' \cdot \sigma + \mu$$
 
 #### Recursive Multi-Step Prediction
 
 For 24-hour forecasts, the model uses **autoregressive prediction**:
 
-\[
-\hat{y}_{t+1} = f_\theta(\mathbf{X}_t)
-\]
-\[
-\hat{y}_{t+2} = f_\theta([\mathbf{X}_t[1:], \hat{y}_{t+1}])
-\]
-\[
-\vdots
-\]
-\[
-\hat{y}_{t+24} = f_\theta([\mathbf{X}_{t+23}[1:], \hat{y}_{t+23}])
-\]
+$$\hat{y}_{t+1} = f_\theta(\mathbf{X}_t)$$
 
-Where \(f_\theta\) represents the full LSTM model with parameters \(\theta\), and each prediction feeds back as input for the next timestep.
+$$\hat{y}_{t+2} = f_\theta([\mathbf{X}_t[1:], \hat{y}_{t+1}])$$
+
+$$\vdots$$
+
+$$\hat{y}_{t+24} = f_\theta([\mathbf{X}_{t+23}[1:], \hat{y}_{t+23}])$$
+
+Where $f_\theta$ represents the full LSTM model with parameters $\theta$, and each prediction feeds back as input for the next timestep.
 
 #### Loss Function
 
 The model was trained using **Mean Squared Error (MSE)** loss:
 
-\[
-\mathcal{L}(\theta) = \frac{1}{N} \sum_{i=1}^{N} (y_i - \hat{y}_i)^2
-\]
+$$\mathcal{L}(\theta) = \frac{1}{N} \sum_{i=1}^{N} (y_i - \hat{y}_i)^2$$
 
 with **Adam optimizer** and learning rate scheduling.
 
