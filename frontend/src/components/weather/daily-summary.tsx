@@ -13,10 +13,10 @@ export function DailySummary({ data, isLoading }: DailySummaryProps) {
   if (isLoading) {
     return (
       <Card>
-        <CardHeader>
-          <CardTitle>Today's Summary</CardTitle>
-          <CardDescription>Loading...</CardDescription>
-        </CardHeader>
+      <CardHeader>
+        <CardTitle>Today&apos;s Summary</CardTitle>
+        <CardDescription>Loading...</CardDescription>
+      </CardHeader>
         <CardContent>
           <div className="animate-pulse h-32 bg-muted rounded" />
         </CardContent>
@@ -28,7 +28,7 @@ export function DailySummary({ data, isLoading }: DailySummaryProps) {
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Today's Summary</CardTitle>
+          <CardTitle>Today&apos;s Summary</CardTitle>
           <CardDescription>Accumulating data...</CardDescription>
         </CardHeader>
       </Card>
@@ -42,7 +42,7 @@ export function DailySummary({ data, isLoading }: DailySummaryProps) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Today's Summary</CardTitle>
+        <CardTitle>Today&apos;s Summary</CardTitle>
         <CardDescription>Rolling statistics since midnight</CardDescription>
       </CardHeader>
       <CardContent>

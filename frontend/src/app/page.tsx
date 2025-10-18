@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react";
-import { getLatest, getHistory, getLatestPredictions, WeatherReading, HistoryResponse, PredictionResponse } from "@/lib/api";
+import { getLatest, getHistory, getLatestPredictions, WeatherReading, PredictionResponse } from "@/lib/api";
 import { CurrentConditions } from "@/components/weather/current-conditions";
 import { DailySummary } from "@/components/weather/daily-summary";
 import { HistoryCharts } from "@/components/weather/history-charts";

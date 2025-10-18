@@ -2,7 +2,7 @@
 
 import { WeatherReading } from "@/lib/api";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Thermometer, Droplets, Gauge, Wind, TrendingDown, TrendingUp, Minus } from "lucide-react";
+import { Thermometer, Droplets, Gauge, TrendingDown, TrendingUp, Minus } from "lucide-react";
 import { format } from "date-fns";
 
 interface CurrentConditionsProps {
