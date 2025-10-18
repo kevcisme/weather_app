@@ -1,0 +1,16 @@
+{
+  "seq_length": 24,
+  "forecast_horizon": 1,
+  "test_rmse": 1.041664865103478,
+  "test_mae": 0.5886503588668703,
+  "test_r2": 0.7994290648731877,
+  "model_config": {
+    "input_size": 1,
+    "hidden_sizes": [
+      64,
+      32
+    ],
+    "output_size": 1,
+    "dropout": 0.2
+  }
+}

@@ -3,7 +3,7 @@ name: Deploy to Raspberry Pi
 on:
   push:
     branches: [ main, master ]
-  workflow_dispatch:  # Allow manual triggers from GitHub UI
+  workflow_dispatch:
 
 jobs:
   deploy:
@@ -27,117 +27,124 @@ jobs:
           echo "Branch: ${{ github.ref_name }}"
           echo "Commit: ${{ github.sha }}"
           echo "Author: ${{ github.actor }}"
-          echo "Workspace: $GITHUB_WORKSPACE"
-          echo ""
+      
+      # Check what changed to skip unnecessary steps
+      - name: Detect changes
+        id: changes
+        run: |
+          # Get list of changed files
+          if [ "${{ github.event.before }}" != "0000000000000000000000000000000000000000" ]; then
+            CHANGED_FILES=$(git diff --name-only ${{ github.event.before }} ${{ github.sha }})
+          else
+            CHANGED_FILES=$(git diff --name-only HEAD~1 HEAD)
+          fi
+          
+          echo "Changed files:"
+          echo "$CHANGED_FILES"
+          
+          # Check if backend changed
+          if echo "$CHANGED_FILES" | grep -q "^backend/"; then
+            echo "backend_changed=true" >> $GITHUB_OUTPUT
+            echo "📦 Backend changed - will update"
+          else
+            echo "backend_changed=false" >> $GITHUB_OUTPUT
+            echo "⏭️  Backend unchanged - skipping"
+          fi
+          
+          # Check if frontend changed
+          if echo "$CHANGED_FILES" | grep -q "^frontend/"; then
+            echo "frontend_changed=true" >> $GITHUB_OUTPUT
+            echo "📦 Frontend changed - will update"
+          else
+            echo "frontend_changed=false" >> $GITHUB_OUTPUT
+            echo "⏭️  Frontend unchanged - skipping"
+          fi
       
       - name: Deploy Backend
+        if: steps.changes.outputs.backend_changed == 'true'
         run: |
           echo "📦 Deploying Backend..."
           cd $GITHUB_WORKSPACE/backend
-          
-          # Ensure uv is in PATH
           export PATH="$HOME/.cargo/bin:$PATH"
           
-          # Ensure venv exists with system-site-packages (for Sense HAT)
           if [ ! -d ".venv" ]; then
-            echo "Creating venv with system site packages..."
             uv venv --system-site-packages
           fi
           
-          # Install/update Python dependencies
           uv sync
-          
           echo "✅ Backend dependencies updated"
       
       - name: Deploy Frontend
+        if: steps.changes.outputs.frontend_changed == 'true'
         run: |
           echo "📦 Deploying Frontend..."
           cd $GITHUB_WORKSPACE/frontend
           
-          # Install dependencies (use npm ci for consistent installs)
-          npm ci
+          # Use npm install instead of npm ci to leverage cache
+          # This is much faster when package.json hasn't changed
+          npm install
           
-          # Build production bundle
+          # Next.js caches builds in .next/cache - this is preserved between runs
           npm run build
           
           echo "✅ Frontend built successfully"
       
-      - name: Restart Services
+      - name: Restart Backend Service
+        if: steps.changes.outputs.backend_changed == 'true'
         run: |
-          echo "🔄 Restarting services..."
-          
-          # Restart backend service
+          echo "🔄 Restarting backend..."
           sudo systemctl restart weather.service
           echo "✅ Backend service restarted"
-          
-          # Restart frontend service
+      
+      - name: Restart Frontend Service
+        if: steps.changes.outputs.frontend_changed == 'true'
+        run: |
+          echo "🔄 Restarting frontend..."
           sudo systemctl restart weather-frontend.service
           echo "✅ Frontend service restarted"
       
       - name: Health Check - Backend
+        if: steps.changes.outputs.backend_changed == 'true'
         run: |
           echo "🔍 Checking backend health..."
-          echo "⏳ Waiting for backend to be ready..."
-          
-          # Retry logic: try for up to 60 seconds
           max_attempts=12
           attempt=1
           
           while [ $attempt -le $max_attempts ]; do
-            echo "Attempt $attempt/$max_attempts..."
-            
             if curl -f -s http://localhost:8000/latest > /dev/null 2>&1; then
-              echo "✅ Backend is responding at http://localhost:8000/latest"
+              echo "✅ Backend is responding"
               exit 0
             fi
-            
             if [ $attempt -lt $max_attempts ]; then
-              echo "Not ready yet, waiting 5 seconds..."
               sleep 5
             fi
-            
             attempt=$((attempt + 1))
           done
           
-          echo "❌ Backend health check failed after ${max_attempts} attempts"
-          echo "Checking service status..."
+          echo "❌ Backend health check failed"
           sudo systemctl status weather.service --no-pager || true
-          echo ""
-          echo "Recent logs:"
-          journalctl -u weather.service -n 30 --no-pager || true
           exit 1
       
       - name: Health Check - Frontend
+        if: steps.changes.outputs.frontend_changed == 'true'
         run: |
           echo "🔍 Checking frontend health..."
-          echo "⏳ Waiting for frontend to be ready..."
-          
-          # Retry logic: try for up to 60 seconds
           max_attempts=12
           attempt=1
           
           while [ $attempt -le $max_attempts ]; do
-            echo "Attempt $attempt/$max_attempts..."
-            
             if curl -f -s http://localhost:3000 > /dev/null 2>&1; then
-              echo "✅ Frontend is responding at http://localhost:3000"
+              echo "✅ Frontend is responding"
               exit 0
             fi
-            
             if [ $attempt -lt $max_attempts ]; then
-              echo "Not ready yet, waiting 5 seconds..."
               sleep 5
             fi
-            
             attempt=$((attempt + 1))
           done
           
-          echo "❌ Frontend health check failed after ${max_attempts} attempts"
-          echo "Checking service status..."
+          echo "❌ Frontend health check failed"
           sudo systemctl status weather-frontend.service --no-pager || true
-          echo ""
-          echo "Recent logs:"
-          journalctl -u weather-frontend.service -n 30 --no-pager || true
           exit 1
       
       - name: Deployment Summary
@@ -148,28 +155,11 @@ jobs:
           echo "🎉 Deployment Successful!"
           echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
           echo ""
+          echo "Changes deployed:"
+          echo "  Backend:  ${{ steps.changes.outputs.backend_changed }}"
+          echo "  Frontend: ${{ steps.changes.outputs.frontend_changed }}"
+          echo ""
           echo "📊 Dashboard: http://192.168.86.49:3000"
           echo "🔌 API:       http://192.168.86.49:8000"
-          echo ""
-          echo "View logs:"
-          echo "  Backend:  journalctl -u weather.service -f"
-          echo "  Frontend: journalctl -u weather-frontend.service -f"
-          echo ""
-      
-      - name: Deployment Failed
-        if: failure()
-        run: |
-          echo ""
-          echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-          echo "❌ Deployment Failed"
-          echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-          echo ""
-          echo "Check service status:"
-          echo "  sudo systemctl status weather.service"
-          echo "  sudo systemctl status weather-frontend.service"
-          echo ""
-          echo "Check logs:"
-          echo "  journalctl -u weather.service -n 50"
-          echo "  journalctl -u weather-frontend.service -n 50"
           echo ""
 

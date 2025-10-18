@@ -1,0 +1,18 @@
+{
+  "model_file": "lstm_temperature_model.onnx",
+  "scaler_file": "temperature_scaler.pkl",
+  "seq_length": 24,
+  "input_name": "input",
+  "output_name": "output",
+  "input_shape": [
+    1,
+    24,
+    1
+  ],
+  "output_shape": [
+    1,
+    1
+  ],
+  "opset_version": 14,
+  "created_at": "2025-10-18T21:19:01.272611"
+}
