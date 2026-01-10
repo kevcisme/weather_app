@@ -1,0 +1,26 @@
+[Unit]
+Description=Weather Temperature Predictions (LSTM Model)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=pi
+WorkingDirectory=/home/pi/apps/weather_app/models
+Environment="PATH=/home/pi/.local/bin:/usr/local/bin:/usr/bin:/bin"
+EnvironmentFile=/home/pi/apps/weather_app/backend/src/weather/.env
+
+# Run the prediction script with virtual environment
+ExecStart=/bin/bash -c 'cd /home/pi/apps/weather_app/models && /home/pi/.local/bin/uv run --project /home/pi/apps/weather_app/backend python daily_predictions.py'
+
+# Allow up to 5 minutes for predictions to complete
+TimeoutStartSec=300
+
+# Log output
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=weather-predictions
+
+[Install]
+WantedBy=multi-user.target
+

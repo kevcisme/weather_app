@@ -17,6 +17,9 @@ EOF'
 echo "📦 Deploying scripts..."
 rsync -az --delete scripts/ $RSPI:~/apps/weather_app/scripts/
 
+echo "📦 Deploying models..."
+rsync -az --delete --exclude '__pycache__' --exclude 'logs' --exclude '*.ipynb' models/ $RSPI:~/apps/weather_app/models/
+
 echo ""
 echo "🔄 Updating dependencies and restarting services..."
 echo ""

@@ -1,0 +1,16 @@
+[Unit]
+Description=Run Weather Predictions Daily at 2 AM
+
+[Timer]
+# Run at 2:00 AM every day
+OnCalendar=*-*-* 02:00:00
+# Add some randomized delay (up to 5 min) to avoid thundering herd
+RandomizedDelaySec=300
+# If we missed a run (e.g., Pi was off), run it when we start up
+Persistent=true
+# Ensure timer is accurate to the minute
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target
+
