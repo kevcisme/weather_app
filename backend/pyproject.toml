@@ -12,7 +12,13 @@ dependencies = [
   "boto3",
   "sense-emu>=1.2.1",
   "python-dotenv",
-  "sense-hat"
+  "sense-hat",
+  # Dependencies for LSTM predictions
+  "pandas",
+  "numpy",
+  "onnxruntime",
+  "joblib",
+  "scikit-learn",
 ]
 
 [tool.hatch.build.targets.wheel]

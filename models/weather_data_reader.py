@@ -1,12 +1,12 @@
 """
 Weather Data Reader Utility
 
-A utility class for reading weather data from S3 using AWS Wrangler.
-Designed for use in Jupyter notebooks for ML model development.
+A utility class for reading weather data from S3 using boto3.
+Designed for use in predictions and ML model development.
 """
 
 import json
-import awswrangler as wr
+import boto3
 import pandas as pd
 from datetime import datetime, timedelta, timezone
 from typing import Optional, List
@@ -14,7 +14,7 @@ from typing import Optional, List
 
 class WeatherDataReader:
     """
-    Helper class to read weather data from S3 using AWS Wrangler.
+    Helper class to read weather data from S3 using boto3.
     
     The data is organized in S3 as:
     - Bronze layer (raw): s3://bucket/samples/YYYY-MM-DD/YYYY-MM-DDTHH-MM-SSZ.json
@@ -56,54 +56,44 @@ class WeatherDataReader:
         self.bronze_prefix = bronze_prefix.rstrip("/")
         self.silver_prefix = silver_prefix.rstrip("/")
         self.region = region
+        self.s3_client = boto3.client('s3', region_name=region)
     
-    def _get_s3_paths_for_dates(
-        self,
-        dates: List[str],
-        layer: str = "silver"
-    ) -> List[str]:
+    def _list_objects(self, prefix: str) -> List[str]:
         """
-        Generate S3 paths for a list of dates.
+        List all objects in S3 with the given prefix.
         
         Args:
-            dates: List of date strings in YYYY-MM-DD format
-            layer: "bronze" or "silver" (default: "silver")
+            prefix: S3 prefix to list
             
         Returns:
-            List of S3 paths to scan
+            List of S3 keys
         """
-        prefix = self.silver_prefix if layer == "silver" else self.bronze_prefix
-        paths = []
+        keys = []
+        paginator = self.s3_client.get_paginator('list_objects_v2')
         
-        for date in dates:
-            path = f"s3://{self.bucket}/{prefix}/{date}/"
-            paths.append(path)
+        try:
+            for page in paginator.paginate(Bucket=self.bucket, Prefix=prefix):
+                if 'Contents' in page:
+                    for obj in page['Contents']:
+                        keys.append(obj['Key'])
+        except Exception as e:
+            print(f"Error listing objects with prefix {prefix}: {e}")
         
-        return paths
+        return keys
 
-    def _read_single_json_file(self, json_file_path: str) -> pd.DataFrame:
+    def _read_single_json_file(self, key: str) -> pd.DataFrame:
         """
         Read a single JSON file with robust error handling.
 
         Args:
-            json_file_path: Full S3 path to the JSON file
+            key: S3 key to the JSON file
 
         Returns:
             DataFrame with the JSON data, or empty DataFrame if reading fails
         """
         try:
-            # Parse the S3 path to extract bucket and key
-            # Format: s3://bucket/key/path/to/file.json
-            path_parts = json_file_path.replace("s3://", "").split("/", 1)
-            bucket = path_parts[0]
-            key = path_parts[1]
-
-            # Use boto3 directly for more reliable reading
-            import boto3
-            s3_client = boto3.client('s3')
-            
             # Get the object from S3
-            response = s3_client.get_object(Bucket=bucket, Key=key)
+            response = self.s3_client.get_object(Bucket=self.bucket, Key=key)
             file_content = response['Body'].read().decode('utf-8')
 
             # Parse the JSON
@@ -125,10 +115,10 @@ class WeatherDataReader:
                 return pd.DataFrame()
 
         except json.JSONDecodeError as e:
-            print(f"Note: {json_file_path} is not valid JSON: {e}")
+            print(f"Note: {key} is not valid JSON: {e}")
             return pd.DataFrame()
         except Exception as e:
-            print(f"Note: Could not read {json_file_path}: {e}")
+            print(f"Note: Could not read {key}: {e}")
             return pd.DataFrame()
 
     def get_readings(
@@ -183,31 +173,30 @@ class WeatherDataReader:
         for date in dates:
             try:
                 # List all JSON files in the date directory
-                date_path = f"s3://{self.bucket}/{prefix}/{date}/"
-                json_files = wr.s3.list_objects(date_path)
+                date_prefix = f"{prefix}/{date}/"
+                keys = self._list_objects(date_prefix)
 
-                if not json_files:
-                    print(f"Note: No files found in {date_path}")
+                if not keys:
+                    print(f"Note: No files found in {date_prefix}")
                     continue
 
                 # Filter for .json files only
-                json_files = [f for f in json_files if f.endswith('.json')]
+                json_keys = [k for k in keys if k.endswith('.json')]
 
-                if not json_files:
-                    print(f"Note: No JSON files found in {date_path}")
+                if not json_keys:
+                    print(f"Note: No JSON files found in {date_prefix}")
                     continue
 
                 # Read all JSON files for this date
-                for json_file in json_files:
+                for key in json_keys:
                     try:
-                        # Try to read the JSON file with different approaches
-                        df = self._read_single_json_file(json_file)
+                        df = self._read_single_json_file(key)
 
                         if df is not None and not df.empty:
                             all_data.append(df)
 
                     except Exception as e:
-                        print(f"Note: Could not read {json_file}: {e}")
+                        print(f"Note: Could not read {key}: {e}")
                         continue
 
             except Exception as e:
@@ -328,17 +317,16 @@ class WeatherDataReader:
             List of date strings in YYYY-MM-DD format
         """
         prefix = self.silver_prefix if layer == "silver" else self.bronze_prefix
-        path = f"s3://{self.bucket}/{prefix}/"
 
         try:
-            # List all objects with the prefix, but limit to avoid too many results
-            objects = wr.s3.list_objects(path)
+            # List all objects with the prefix
+            keys = self._list_objects(prefix + "/")
 
             # Extract unique dates from paths
             dates = set()
-            for obj in objects:
-                # Extract date from path like: .../YYYY-MM-DD/...
-                parts = obj.split('/')
+            for key in keys:
+                # Extract date from path like: prefix/YYYY-MM-DD/...
+                parts = key.split('/')
                 for part in parts:
                     if len(part) == 10 and part.count('-') == 2:
                         try:
@@ -352,4 +340,3 @@ class WeatherDataReader:
         except Exception as e:
             print(f"Error listing dates: {e}")
             return []
-
