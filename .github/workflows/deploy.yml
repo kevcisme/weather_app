@@ -96,6 +96,27 @@ jobs:
           sudo systemctl restart weather.service
           echo "✅ Backend service restarted"
       
+      - name: Ensure Frontend Dependencies
+        run: |
+          echo "🔍 Checking frontend dependencies..."
+          cd $GITHUB_WORKSPACE/frontend
+          
+          # Always ensure node_modules exists
+          if [ ! -d "node_modules" ]; then
+            echo "⚠️  node_modules missing - installing dependencies..."
+            npm install
+          else
+            echo "✅ node_modules exists"
+          fi
+          
+          # Always ensure .next build exists
+          if [ ! -f ".next/BUILD_ID" ]; then
+            echo "⚠️  Production build missing - building..."
+            npm run build
+          else
+            echo "✅ Production build exists"
+          fi
+
       - name: Restart Frontend Service
         if: steps.changes.outputs.frontend_changed == 'true'
         run: |

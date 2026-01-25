@@ -32,7 +32,9 @@ jobs:
       - name: Deploy Frontend
         run: |
           cd $GITHUB_WORKSPACE/frontend
-          npm ci
+          
+          # Use npm install to leverage cache (faster when package.json unchanged)
+          npm install
           npm run build
       
       - name: Restart Frontend Service
