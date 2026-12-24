@@ -1,0 +1,17 @@
+[Unit]
+Description=Weather station collector
+# The Pi has no clock battery, so wait for a correct time before stamping readings.
+Wants=network-online.target time-sync.target
+After=network-online.target time-sync.target
+StartLimitIntervalSec=0
+
+[Service]
+User=pi
+EnvironmentFile=/etc/weather-collector.env
+StateDirectory=weather-collector
+ExecStart=/home/pi/weather-collector/.venv/bin/weather-collector
+Restart=always
+RestartSec=30
+
+[Install]
+WantedBy=multi-user.target

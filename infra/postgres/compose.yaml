@@ -1,0 +1,29 @@
+# Weather Postgres on bossserver. See README.md.
+name: weather-db
+services:
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: weather
+      POSTGRES_USER: weather_owner
+      POSTGRES_PASSWORD: ${WEATHER_OWNER_PASSWORD:?set in .env}
+      WEATHER_COLLECTOR_PASSWORD: ${WEATHER_COLLECTOR_PASSWORD:?set in .env}
+      WEATHER_READER_PASSWORD: ${WEATHER_READER_PASSWORD:?set in .env}
+    ports:
+      # LAN only. 5432 belongs to pe-rollup-radar. Docker publishes past ufw.
+      - "192.168.86.201:5433:5432"
+    volumes:
+      - type: bind
+        source: /mnt/storage/postgres/weather
+        target: /var/lib/postgresql/data
+        bind:
+          # If the DAS is not mounted, fail instead of starting an empty database on the SSD.
+          create_host_path: false
+      - ./init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # -h: the temporary server used during first-time init has no TCP listener.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U weather_owner -d weather"]
+      interval: 5s
+      timeout: 5s
+      retries: 20

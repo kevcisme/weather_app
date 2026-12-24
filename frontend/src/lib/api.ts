@@ -3,37 +3,10 @@
  */
 
 /**
- * Determine the API URL based on environment and context
- * - NEXT_PUBLIC_API_URL env var takes precedence (for local Mac development)
- * - In browser: use window.location to determine the right URL
- * - On server (SSR): default to localhost:8000 (assumes backend on same machine)
+ * By default requests go to /api on the dashboard's own server, which forwards them
+ * (see next.config.ts). Set NEXT_PUBLIC_API_URL to call an API directly instead.
  */
-function getApiUrl(): string {
-  // Environment variable takes precedence (used for local development)
-  if (process.env.NEXT_PUBLIC_API_URL) {
-    return process.env.NEXT_PUBLIC_API_URL;
-  }
-
-  // Browser context - determine based on hostname
-  if (typeof window !== 'undefined') {
-    const hostname = window.location.hostname;
-    
-    // Local development on Mac
-    if (hostname === 'localhost' || hostname === '127.0.0.1') {
-      return 'http://localhost:8000';
-    }
-    
-    // Accessing Pi directly via IP or hostname
-    // Backend is on the same machine, so use the same host
-    return `http://${hostname}:8000`;
-  }
-
-  // Server-side rendering fallback
-  // Assumes frontend and backend are on the same machine (Pi deployment)
-  return 'http://localhost:8000';
-}
-
-const API_URL = getApiUrl();
+export const API_URL = process.env.NEXT_PUBLIC_API_URL || '/api';
 
 export interface WeatherReading {
   // Bronze layer fields (raw sensor data)

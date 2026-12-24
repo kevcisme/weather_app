@@ -1,0 +1,71 @@
+# Applied by apply.sh, which also creates the `follow-images` ConfigMap from follow_images.py.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: follow-images
+  namespace: weather
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: follow-images
+  namespace: weather
+rules:
+  - apiGroups: [apps]
+    resources: [deployments]
+    resourceNames: [api, dashboard]
+    verbs: [get, patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: follow-images
+  namespace: weather
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: Role, name: follow-images }
+subjects:
+  - { kind: ServiceAccount, name: follow-images, namespace: weather }
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: follow-images
+  namespace: weather
+spec:
+  schedule: "*/2 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 100
+      template:
+        spec:
+          serviceAccountName: follow-images
+          restartPolicy: Never
+          enableServiceLinks: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            seccompProfile: { type: RuntimeDefault }
+          containers:
+            - name: follow-images
+              image: python:3.12-slim-bookworm
+              command: [python, /script/follow_images.py]
+              env:
+                - name: TARGETS
+                  value: >-
+                    api=ghcr.io/kevcisme/weather-api:master
+                    dashboard=ghcr.io/kevcisme/weather-dashboard:master
+              resources:
+                requests: { cpu: 10m, memory: 32Mi }
+                limits: { memory: 128Mi }
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities: { drop: [ALL] }
+              volumeMounts:
+                - { name: script, mountPath: /script }
+          volumes:
+            - name: script
+              configMap: { name: follow-images }
