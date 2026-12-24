@@ -9,8 +9,8 @@ If the HAT fails, the process exits and systemd restarts it. It never invents da
 Copy this folder to `~/weather-collector`, then:
 
 ```bash
-sudo apt install -y python3-sense-hat libpq5
-sudo systemctl enable systemd-time-wait-sync
+sudo apt update && sudo apt install -y python3-sense-hat libpq5
+sudo systemctl enable --now systemd-time-wait-sync
 cd ~/weather-collector
 uv venv --system-site-packages --python /usr/bin/python3
 uv sync --no-dev

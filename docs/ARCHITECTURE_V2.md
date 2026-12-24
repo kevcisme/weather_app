@@ -72,7 +72,7 @@ Profiled from S3 on 2026-12-23:
 ## Plan
 
 1. Postgres and history import (`infra/postgres/`)
-2. New collector on the sensor Pi (`collector/`; written, not yet installed)
+2. New collector on the sensor Pi (`collector/`; running since 2026-12-23)
 3. API reads Postgres (`api/`; written, output matches the old backend)
 4. API, dashboard and forecast on K8s; retire the web services and GitHub runner on the Pi
 5. Delta export, local first and then S3
@@ -82,6 +82,7 @@ The old S3 upload stays until step 5 has proven itself.
 
 ## Open questions
 
-- Uploads stopped on 2026-04-23 and the Pi does not answer at 192.168.86.49. This blocks step 2.
+- The Pi was off from 2026-04-23 to 2026-12-23. On boot the old backend stored one reading stamped 2026-04-23T20:46:33Z in S3, before the clock had synced. Ignore it.
+- The old prediction timer runs from `/home/pi/apps/weather_app`, which no longer exists, so no forecasts are being made. The K8s job replaces it.
 - The DAS is a single disk. Until step 5, the only other copy of new readings is the Pi's queue and the old S3 upload.
 - The first calibration compared against one 29 °C reading. It should be rechecked before retraining.
