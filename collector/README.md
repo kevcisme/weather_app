@@ -4,9 +4,11 @@ Runs on the sensor Pi. Every 15 minutes it reads the Sense HAT, saves the readin
 
 If the HAT fails, the process exits and systemd restarts it. It never invents data.
 
+Merges to `master` update it automatically; see [the CI/CD notes](../deploy/README.md). The steps below are for a new Pi.
+
 ## Install on the Pi
 
-Copy this folder to `~/weather-collector`, then:
+Copy this folder to `~/weather-releases/manual`, link it with `ln -s ~/weather-releases/manual ~/weather-collector`, then:
 
 ```bash
 sudo apt update && sudo apt install -y python3-sense-hat libpq5

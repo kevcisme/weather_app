@@ -41,7 +41,7 @@ Sensor Pi → local queue → Postgres (bossserver, DAS) → hourly export (boss
 
 **The export follows arrival time (`ingested_at`), not measurement time.** Readings delayed by an outage would otherwise be skipped. Each run re-reads a short overlap and merges, so reruns are safe.
 
-**Images follow the existing cluster pattern:** built for arm64, loaded onto the nodes, exposed by NodePort. No ingress or registry is needed.
+**Deploys are pulled, not pushed.** GitHub tests and builds; the cluster and the Pi fetch what passed. No runner sits inside the home network, because the repo is public. See [deploy/README.md](../deploy/README.md).
 
 ## Delta Lake
 
@@ -74,7 +74,7 @@ Profiled from S3 on 2026-12-23:
 1. Postgres and history import (`infra/postgres/`)
 2. New collector on the sensor Pi (`collector/`; running since 2026-12-23)
 3. API reads Postgres (`api/`; written, output matches the old backend)
-4. API, dashboard and forecast on K8s; retire the web services and GitHub runner on the Pi
+4. API, dashboard and forecast on K8s; retire the web services and GitHub runner on the Pi (done, except the forecast)
 5. Delta export, local first and then S3
 6. Retrain the forecast from hourly silver
 

@@ -1,4 +1,4 @@
-# Applied by deploy.sh, which fills in TAG_PLACEHOLDER and creates the Namespace and `weather-db` Secret.
+# Applied by apply.sh, which fills in API_IMAGE and DASHBOARD_IMAGE and creates the Namespace and `weather-db` Secret.
 apiVersion: v1
 kind: Service
 metadata:
@@ -43,9 +43,8 @@ spec:
         seccompProfile: { type: RuntimeDefault }
       containers:
         - name: api
-          image: docker.io/library/weather-api:TAG_PLACEHOLDER
-          # No registry: deploy.sh loads the images onto each worker.
-          imagePullPolicy: Never
+          image: API_IMAGE
+          imagePullPolicy: IfNotPresent
           ports:
             - { name: http, containerPort: 8000 }
           env:
@@ -94,8 +93,8 @@ spec:
         seccompProfile: { type: RuntimeDefault }
       containers:
         - name: dashboard
-          image: docker.io/library/weather-dashboard:TAG_PLACEHOLDER
-          imagePullPolicy: Never
+          image: DASHBOARD_IMAGE
+          imagePullPolicy: IfNotPresent
           ports:
             - { name: http, containerPort: 3000 }
           readinessProbe:

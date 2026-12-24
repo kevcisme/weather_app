@@ -1,0 +1,10 @@
+[Unit]
+Description=Install the newest weather collector that passed CI
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=pi
+ExecStart=/usr/local/bin/update-collector
+TimeoutStartSec=600
