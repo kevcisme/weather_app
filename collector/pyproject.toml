@@ -1,0 +1,21 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "weather-collector"
+version = "0.1.0"
+description = "Reads the Sense HAT and sends readings to Postgres"
+requires-python = ">=3.11"
+# Plain psycopg uses the system libpq, so it works on 32-bit Pis too.
+# sense_hat comes from apt (python3-sense-hat), not pip.
+dependencies = ["psycopg>=3.2"]
+
+[project.scripts]
+weather-collector = "weather_collector.main:main"
+
+[dependency-groups]
+dev = ["pytest", "psycopg[binary]>=3.2"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/weather_collector"]

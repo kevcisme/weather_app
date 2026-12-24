@@ -64,7 +64,7 @@ Profiled from S3 on 2026-12-23:
 
 - 16,959 readings from 2025-10-06 to 2026-04-23, and 22 prediction files, the last from 2026-01-24.
 - 29 are mock: 24 generated files and 5 constant test readings.
-- 11 have pressure 0, from failed sensor reads. In most of them the temperature is wrong too.
+- 11 have pressure 0, all on the first read after a restart. In most of them the temperature is wrong too. The new collector retries these.
 - 9 were recorded before calibration, and the first 183 calibrated ones with a 12 °C offset instead of 6.2 °C. They are flagged. The 183 can be recalculated from the raw sensor value.
 - Longest gaps: 2025-12-26 to 2026-01-10, and 2026-02-08 to 2026-02-12.
 - `lstm_v1_onnx` predictions keep their original, wrong target times.
@@ -72,7 +72,7 @@ Profiled from S3 on 2026-12-23:
 ## Plan
 
 1. Postgres and history import (`infra/postgres/`)
-2. New collector on the sensor Pi
+2. New collector on the sensor Pi (`collector/`; written, not yet installed)
 3. API reads Postgres, checked against the old results
 4. API, dashboard and forecast on K8s; retire the web services and GitHub runner on the Pi
 5. Delta export, local first and then S3
