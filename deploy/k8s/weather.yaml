@@ -1,0 +1,121 @@
+# Applied by deploy.sh, which fills in TAG_PLACEHOLDER and creates the Namespace and `weather-db` Secret.
+apiVersion: v1
+kind: Service
+metadata:
+  name: api
+  namespace: weather
+spec:
+  selector: { app: api }
+  ports:
+    - { name: http, port: 8000, targetPort: http }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: dashboard
+  namespace: weather
+spec:
+  type: NodePort
+  selector: { app: dashboard }
+  ports:
+    - { name: http, port: 80, targetPort: http, nodePort: 30060 }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+  namespace: weather
+  labels: { app: api }
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels: { app: api }
+  template:
+    metadata:
+      labels: { app: api }
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: api
+          image: docker.io/library/weather-api:TAG_PLACEHOLDER
+          # No registry: deploy.sh loads the images onto each worker.
+          imagePullPolicy: Never
+          ports:
+            - { name: http, containerPort: 8000 }
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef: { name: weather-db, key: DATABASE_URL }
+            - { name: STATION_TZ, value: Pacific/Honolulu }
+          # /healthz does not touch Postgres, so a database outage does not restart the pod.
+          readinessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            initialDelaySeconds: 15
+            periodSeconds: 30
+            timeoutSeconds: 10
+          resources:
+            requests: { cpu: 50m, memory: 96Mi }
+            limits: { memory: 256Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dashboard
+  namespace: weather
+  labels: { app: dashboard }
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels: { app: dashboard }
+  template:
+    metadata:
+      labels: { app: dashboard }
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: dashboard
+          image: docker.io/library/weather-dashboard:TAG_PLACEHOLDER
+          imagePullPolicy: Never
+          ports:
+            - { name: http, containerPort: 3000 }
+          readinessProbe:
+            httpGet: { path: /, port: http }
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet: { path: /, port: http }
+            initialDelaySeconds: 15
+            periodSeconds: 30
+            timeoutSeconds: 10
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { memory: 384Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          volumeMounts:
+            - { name: cache, mountPath: /app/.next/cache }
+      volumes:
+        - name: cache
+          emptyDir: { sizeLimit: 64Mi }

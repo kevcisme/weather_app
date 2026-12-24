@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react";
-import { getLatest, getHistory, getLatestPredictions, WeatherReading, PredictionResponse } from "@/lib/api";
+import { API_URL, getLatest, getHistory, getLatestPredictions, WeatherReading, PredictionResponse } from "@/lib/api";
 import { CurrentConditions } from "@/components/weather/current-conditions";
 import { DailySummary } from "@/components/weather/daily-summary";
 import { HistoryCharts } from "@/components/weather/history-charts";
@@ -111,7 +111,7 @@ export default function Dashboard() {
           <div className="mb-6 rounded-lg border border-destructive bg-destructive/10 p-4">
             <p className="text-sm text-destructive">{error}</p>
             <p className="text-xs text-muted-foreground mt-2">
-              Backend API: {process.env.NEXT_PUBLIC_API_URL || (typeof window !== 'undefined' && window.location.hostname !== 'localhost' ? '/api (via nginx)' : 'http://localhost:8000')}
+              Backend API: {API_URL}
             </p>
           </div>
         )}
