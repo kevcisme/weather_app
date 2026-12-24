@@ -73,7 +73,7 @@ Profiled from S3 on 2026-12-23:
 
 1. Postgres and history import (`infra/postgres/`)
 2. New collector on the sensor Pi (`collector/`; written, not yet installed)
-3. API reads Postgres, checked against the old results
+3. API reads Postgres (`api/`; written, output matches the old backend)
 4. API, dashboard and forecast on K8s; retire the web services and GitHub runner on the Pi
 5. Delta export, local first and then S3
 6. Retrain the forecast from hourly silver
